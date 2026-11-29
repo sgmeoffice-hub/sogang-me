@@ -13,6 +13,10 @@
   - ③ `geo_country US` AND UA **eq** `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36`
     - 11/26에 고쳤다. 원래는 위 JA4를 조건으로 넣었는데, 봇이 11/25 12시 UTC부터 JA4를 `t13d1517h2_8daaf6152771_cb7bf5808d99`로 바꿨다. 이 JA4는 일반 최신 Chrome과 같아서 한국 사용자도 쓴다.
     - 그래서 JA4 대신 고정 UA로 거른다. 미국+이 UA 조합은 7일간 45.6만 건이고, 11/22 이전에는 거의 0이라 오차단 위험이 낮다.
+  - **2026-11-29 10:4x UTC 적용 완료** — 책임자가 "적용해"로 승인해 publish했다(effects digest ac1bb61a9583e7a7).
+    - 확인(컨테이너 출구가 미국): 스크레이퍼 UA 403, Rhythm 403, 일반 Chrome/154 200, Googlebot 200, Yeti(네이버) 200.
+    - GPTBot·ClaudeBot·OAI-SearchBot·PerplexityBot·CCBot도 방화벽에서는 200이다. 학습용 AI 크롤러는 robots.txt로만 수집 거부를 요청하고 있다(`app/robots.ts` AI_BOTS).
+    - 스크레이퍼는 11/29 06~08시 UTC에 시간당 1.6~1.9만 건으로 다시 늘었다가 이번 적용으로 막혔다.
   - 이름은 "스크레이퍼 차단(Azure·AionBot·Alibaba US·JA4·Awario·Rhythm·US프록시)"이다.
   - Vercel CLI 65부터 방화벽 publish에 사람의 명시적 승인이 필요하다(`--yes`로는 안 됨). 책임자가 "적용해"라고 답하면 `vercel firewall publish --yes`로 effects digest를 받은 뒤 `--confirm-name sogang-me --effects-digest <digest>`로 적용한다.
 - **최근 30일(10/26~11/25 00:51 UTC) vs Hobby 한도**:
