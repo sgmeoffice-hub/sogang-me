@@ -22,6 +22,15 @@
     - 확인(컨테이너 출구가 미국): 스크레이퍼 UA 403, Rhythm 403, 일반 Chrome/154 200, Googlebot 200, Yeti(네이버) 200.
     - GPTBot·ClaudeBot·OAI-SearchBot·PerplexityBot·CCBot도 방화벽에서는 200이다. 학습용 AI 크롤러는 robots.txt로만 수집 거부를 요청하고 있다(`app/robots.ts` AI_BOTS).
     - 스크레이퍼는 11/29 06~08시 UTC에 시간당 1.6~1.9만 건으로 다시 늘었다가 이번 적용으로 막혔다.
+- **Google 사칭 봇넷(2026-12-01 07~12시 UTC)**
+  - 아이폰 UA를 쓰는 전 세계 주거 IP 봇넷이 옛 /v2/bbs 주소를 8.7만 건 요청했다. vercel.json 챌린지에 걸려 비용은 0이다.
+  - 같은 봇넷이 UA를 `Google-InspectionTool`로 바꿔 1.58만 건을 챌린지 없이 통과시켰다(Bot Protection log 처리).
+    - vercel.json 챌린지 예외가 UA 정규식(Googlebot|Google-InspectionTool|…)이라서 생긴 구멍이다.
+    - 출발지 IP는 Viettel·Airtel·KT·Comcast·HostPapa 등 Google이 아닌 망이다. 반면 진짜 Googlebot은 7일간 100% Google LLC(AS15169)였다.
+    - 12/1 하루 사용량은 요청 13.2만·호출 1.67만·GBh 3.17이었다.
+  - 대응: rule_azure_e2uZcH에 OR 그룹 2개를 staging했다(미적용, 책임자 승인 대기).
+    - UA sub `Google-InspectionTool` AND AS≠15169
+    - UA sub `Googlebot` AND AS≠15169
   - 이름은 "스크레이퍼 차단(Azure·AionBot·Alibaba US·JA4·Awario·Rhythm·US프록시)"이다.
   - Vercel CLI 65부터 방화벽 publish에 사람의 명시적 승인이 필요하다(`--yes`로는 안 됨). 책임자가 "적용해"라고 답하면 `vercel firewall publish --yes`로 effects digest를 받은 뒤 `--confirm-name sogang-me --effects-digest <digest>`로 적용한다.
 - **최근 30일(10/26~11/25 00:51 UTC) vs Hobby 한도**:
