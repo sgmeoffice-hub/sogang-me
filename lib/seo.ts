@@ -8,6 +8,10 @@ import { T, isLocale, type Locale } from './i18n';
  */
 const bare = (path: string) => (path === '/' ? '' : path);
 
+/** 링크 공유 미리보기(카카오톡·페이스북·슬랙 등) 대표 이미지 — 카디널 바탕 + 공식 시그니처 + 학과명, 1200×630.
+ *  og:image가 없으면 카카오톡이 본문에서 아무 그림이나 골라 BK21 FOUR 로고가 대표 이미지로 떴다(2026-12-12 책임자) */
+export const OG_IMAGE = { url: '/images/og/og-default.jpg', width: 1200, height: 630, alt: '서강대학교 기계공학과 Department of Mechanical Engineering' };
+
 /** 메뉴에 있는 주소면 메뉴 이름을 페이지 제목으로 쓴다 */
 export function navLabel(l: Locale, href: string): string | undefined {
   for (const n of nav) for (const s of n.sub || []) if (s.href === href) return l === 'en' ? s.en : s.ko;
@@ -31,8 +35,9 @@ export function pageMeta(locale: Locale | string, path: string, opts: { title?: 
     },
     openGraph: {
       type: 'website', siteName: T(l, 'siteName'), locale: l === 'en' ? 'en_US' : 'ko_KR', url: `/${l}${p}`,
-      title: opts.title ? `${opts.title} | ${T(l, 'siteName')}` : T(l, 'siteTitle'), description,
+      title: opts.title ? `${opts.title} | ${T(l, 'siteName')}` : T(l, 'siteTitle'), description, images: [OG_IMAGE],
     },
+    twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
   };
 }
 

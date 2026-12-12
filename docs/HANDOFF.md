@@ -10,6 +10,13 @@
   - 스크레이퍼가 오기 전 11/1~21의 하루 평균 요청은 2.21만이다. 30일로 환산하면 66만이다. 차단 뒤인 11/30은 요청 2.42만·호출 3.5천이었다.
   - 플랜: Pro를 유지했다. 11/30에 갱신했고 기간은 11/30~12/30이다. 11월 Pro 사용량 요금은 $3.76이다(라이선스 별도).
 
+## 2026-12-12 — 링크 공유 대표 이미지(og:image) 추가
+- 책임자 지적: 카카오톡에 주소를 붙이면 미리보기 그림이 BK21 FOUR 로고로 떴다. 원인은 og:image가 없어 카카오톡이 본문에서 아무 그림이나 고른 것이다.
+- 조치: `public/images/og/og-default.jpg`(1200×630, 45KB)를 만들었다. 카디널(#af272f→#8b1e24) 바탕에 공식 시그니처(white), "기계공학과 / Department of Mechanical Engineering / me.sogang.ac.kr"을 Pretendard로 넣었다.
+  - `lib/seo.ts`의 `OG_IMAGE`를 pageMeta와 `[locale]/layout`의 openGraph.images·twitter(summary_large_image)에 넣었다.
+- 카카오톡은 미리보기를 캐시한다. 바로 바꾸려면 카카오 개발자 사이트의 "공유 디버거"에서 주소의 캐시를 초기화해야 한다(책임자 계정 필요).
+- 빌드 검증: 컨테이너에는 운영 환경변수가 없어 `npm run build`는 정적 생성 단계(DB 조회)에서 멈춘다(컴파일·tsc는 통과). 그래서 작업 브랜치 미리보기 배포 READY를 확인한 뒤 main에 반영했다.
+
 ## 판정 (2026-11-25 09:51 KST, 예약 작업 trig_019LWTKJxLG4xAwAQJoUx4Hw) — 11/30 Pro 갱신: **Pro 유지 권장**
 - **배경 — 미국 주거용 프록시 스크레이퍼(11/22 ~05:00 UTC~)**: 미국 통신사 IP, JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd`, UA `Windows … Chrome/142.0.0.0`(헤드리스). 옛 /v2/bbs 주소·download.php·홈·/ko/reservation·/api/view를 훑는다. 하루 요청은 평소 2.2만에서 7.2만(11/22) → 13.4만(11/23) → **18.3만(11/24)** 으로 늘었다. 이 JA4의 최근 24시간 이벤트는 15.9만이며 11/24 09시 UTC에 시간당 1.4만으로 정점이었다. 이후에도 **시간당 ~5천으로 계속 들어오는 중**이고, Vercel 챌린지도 대부분 통과한다(solved 2.6만·failed 1.8천). Vercel "High severity: CDN Requests alert"(11/23 03:35 UTC, 평소 11배) 메일이 왔다.
 - **방화벽 초안(미적용, 책임자 승인 대기)**: rule_azure_e2uZcH에 OR 그룹 3개를 staging만 해 두었다.

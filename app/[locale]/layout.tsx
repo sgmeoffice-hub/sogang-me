@@ -4,6 +4,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import SetLang from '@/components/SetLang';
 import { isLocale, locales, T } from '@/lib/i18n';
+import { OG_IMAGE } from '@/lib/seo';
 
 export function generateStaticParams() { return locales.map((locale) => ({ locale })); }
 
@@ -14,7 +15,8 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
   return {
     title: { default: T(l, 'siteTitle'), template: `%s | ${T(l, 'siteName')}` },
     description: T(l, 'siteDesc'),
-    openGraph: { type: 'website', siteName: T(l, 'siteName'), locale: l === 'en' ? 'en_US' : 'ko_KR', title: T(l, 'siteTitle'), description: T(l, 'siteDesc') },
+    openGraph: { type: 'website', siteName: T(l, 'siteName'), locale: l === 'en' ? 'en_US' : 'ko_KR', title: T(l, 'siteTitle'), description: T(l, 'siteDesc'), images: [OG_IMAGE] },
+    twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
   };
 }
 
