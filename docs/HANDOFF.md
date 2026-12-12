@@ -1,6 +1,6 @@
 # HANDOFF — 세션 간 인수인계
 
-마지막 갱신: 2026-12-01
+마지막 갱신: 2026-12-12
 
 ## 월별 사용량 기록 (매달 1일 오전 정기 점검, `/v2/usage` 달력 월 합계 — CPU는 GBh×3.2~3.72분 추정)
 - **2026-10**: 요청 247.5만(최고 10/9 26.7만 — 봇 차단 전 수집 폭주, 10/12~13 차단 후 급감)·함수 호출 70.0만·GBh 90.3 → CPU 4.8~5.6h·전송 22.2GB·함수 오류 31건. 마지막 10일 평균 하루 요청 2.39만·GBh 2.35 → 30일 환산 요청 72만·CPU 3.8~4.4h(Hobby 4h 한도에 빠듯). 플랜: 10/15 Pro→Hobby, 10/30 Hobby→Pro($22, 기간 10/30~11/29). Pro 실측(vercel usage)은 집계 지연으로 10/30 하루분만(Fluid Active CPU 0.15h).
@@ -28,7 +28,9 @@
     - vercel.json 챌린지 예외가 UA 정규식(Googlebot|Google-InspectionTool|…)이라서 생긴 구멍이다.
     - 출발지 IP는 Viettel·Airtel·KT·Comcast·HostPapa 등 Google이 아닌 망이다. 반면 진짜 Googlebot은 7일간 100% Google LLC(AS15169)였다.
     - 12/1 하루 사용량은 요청 13.2만·호출 1.67만·GBh 3.17이었다.
-  - 대응: rule_azure_e2uZcH에 OR 그룹 2개를 staging했다(미적용, 책임자 승인 대기).
+  - 대응: rule_azure_e2uZcH에 OR 그룹 2개를 추가했다.
+    - **2026-12-12 책임자 "적용해" 승인 후 publish**(effects digest e1136db6622103d5).
+    - 컨테이너(미국, 비Google AS)에서 확인: 가짜 Google-InspectionTool·가짜 Googlebot UA 403, 일반 Chrome·Yeti·bingbot·OAI-SearchBot 200.
     - UA sub `Google-InspectionTool` AND AS≠15169
     - UA sub `Googlebot` AND AS≠15169
   - 이름은 "스크레이퍼 차단(Azure·AionBot·Alibaba US·JA4·Awario·Rhythm·US프록시)"이다.
