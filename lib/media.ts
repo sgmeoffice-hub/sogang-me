@@ -25,6 +25,8 @@ export async function usedElsewhere(sb: SupabaseClient | any, url: string, exclu
     sb.from('banners').select('id').eq('image_url', url).limit(1).then(hit),
     sb.from('pages').select('slug').or(`content_ko.ilike."%${safeUrl}%",content_en.ilike."%${safeUrl}%"`).limit(1).then(hit),
     sb.from('site_settings').select('key').eq('key', 'home').or(`value->>hero_poster_url.eq."${safeUrl}",value->>hero_video_url.eq."${safeUrl}"`).limit(1).then(hit),
+    // 홈 팝업 공지 그림(site_settings 'popups' — 목록 하나라 통째로 받아 본다). 조회 오류는 '사용 중'으로 본다(지우지 않음)
+    sb.from('site_settings').select('value').eq('key', 'popups').maybeSingle().then(({ data, error }: { data: any; error: any }) => !!error || JSON.stringify(data?.value ?? '').includes(url)),
   ];
   return (await Promise.all(checks)).some(Boolean);
 }

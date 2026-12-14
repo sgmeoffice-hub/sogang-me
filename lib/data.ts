@@ -3,6 +3,8 @@ import { cache } from 'react';
 import { createPublicClient } from './supabase-server';
 import type { Post } from '@/components/PostCard';
 import { safeQuery } from './search';
+import { createClient as createSbClient } from '@supabase/supabase-js';
+import { POPUP_KEY, kstToday, type Popup } from './popup';
 
 /** 조회 오류는 삼키지 않고 던진다 — ISR 재생성이 실패해야 직전 정상 페이지가 유지된다.
  *  (조용히 빈 배열을 돌려주면 일시적 DB 장애 때 '빈 홈 화면'이 캐시로 굳는다) */
@@ -50,6 +52,20 @@ export async function getHomeData() {
   const n = settings?.value?.news_count ?? 8;
   const groups: Record<string, Post[]> = Object.fromEntries(homeBoards.map((b, i) => [b, (postsByBoard[i] || []).slice(0, n)]));
   return { groups, gallery, banners, settings: settings?.value ?? {}, promo, videos, latest };
+}
+
+/** 홈 팝업 공지 — site_settings 'popups'는 RLS상 관리자만 읽으므로 서버에서 서비스 키로 읽는다(목록만 페이지에 넘김, 키는 서버 밖으로 안 나감).
+ *  꺼진 것·기간이 끝난 것은 빼고, 아직 시작 전인 것은 넘긴다(홈이 1시간 캐시라 시작 시각 판단은 방문자 브라우저 PopupLayer가 한다).
+ *  vault의 serviceClient(no-store fetch)를 쓰지 않는다 — no-store 조회가 섞이면 홈이 매 요청 렌더링(동적)으로 바뀌어 무료 한도를 쓴다.
+ *  서비스 키가 없는 환경(미리보기 배포)에서는 팝업 없이 렌더. 조회 오류는 다른 홈 조회처럼 던진다(ISR이 직전 정상 페이지를 유지). */
+export async function getPopups(): Promise<Popup[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return [];
+  const sb = createSbClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const row = await safe<any>(() => sb.from('site_settings').select('value').eq('key', POPUP_KEY).maybeSingle() as any, null);
+  const today = kstToday();
+  const items: Popup[] = Array.isArray(row?.value?.items) ? row.value.items : [];
+  return items.filter((p) => p && p.enabled && (!p.end || p.end >= today)).sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100));
 }
 
 async function getPostsRaw(board: string, page = 1, per = 15, q = '') {

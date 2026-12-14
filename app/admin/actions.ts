@@ -17,6 +17,7 @@ import { serviceClient, trashPost, getTrashed, removeTrashed, saveVersion, getVe
 import { runBackup, getBackupStatus } from '@/lib/backup';
 
 import { adminBase as base } from '@/lib/admin';
+import { POPUP_KEY, safeLink, type Popup } from '@/lib/popup';
 
 async function admin() {
   const sb = await createClient();
@@ -430,6 +431,48 @@ export async function deleteBanner(fd: FormData) {
   await sb.from('banners').delete().eq('id', id);
   if (row?.image_url) await removeUnusedMedia(sb, [row.image_url]).catch(() => 0);   // 행을 지운 뒤에 — 다른 곳이 쓰는 파일은 남긴다
   refreshHome(); redirect(`${base()}/banners`);
+}
+/* ── 홈 팝업 공지 (2026-12-14 행정실 요청) — site_settings 'popups' 한 행에 목록(value.items)으로 저장. lib/popup.ts 참고 ── */
+async function readPopups(sb: any): Promise<Popup[]> {
+  const { data, error } = await sb.from('site_settings').select('value').eq('key', POPUP_KEY).maybeSingle();
+  if (error) throw new Error(error.message);
+  return Array.isArray(data?.value?.items) ? data.value.items : [];
+}
+async function writePopups(sb: any, items: Popup[]) {
+  const { error } = await sb.from('site_settings').upsert({ key: POPUP_KEY, value: { items }, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+export async function savePopup(fd: FormData) {
+  const sb = await admin(); const items = await readPopups(sb);
+  const id = str(fd, 'id'); const prev = id ? items.find((p) => p.id === id) : undefined;
+  const day = (k: string) => { const v = str(fd, k).trim(); return isDateStr(v) ? v : null; };
+  let start = day('start'), end = day('end');
+  if (start && end && end < start) [start, end] = [end, start];   // 거꾸로 넣으면 바로잡는다
+  const p: Popup = {
+    id: prev?.id || crypto.randomUUID().slice(0, 8),
+    enabled: bool(fd, 'enabled'), start, end,
+    title_ko: nul(str(fd, 'title_ko').trim()), title_en: nul(str(fd, 'title_en').trim()),
+    body_ko: nul(str(fd, 'body_ko').trim()), body_en: nul(str(fd, 'body_en').trim()),
+    image_url: nul(str(fd, 'image_url').trim()), link: safeLink(str(fd, 'link')),
+    link_label_ko: nul(str(fd, 'link_label_ko').trim()), link_label_en: nul(str(fd, 'link_label_en').trim()),
+    sort_order: int(fd, 'sort_order', 100), updated_at: prev?.updated_at || new Date().toISOString(),
+  };
+  if (!p.title_ko && !p.body_ko && !p.title_en && !p.body_en && !p.image_url) redirect(`${base()}/popups?err=empty${id ? `&edit=${id}` : ''}`);
+  // '다시 보지 않기'는 updated_at까지 기억한다 — 내용(글·그림·링크)이 바뀔 때만 새로 매겨 다시 뜨게 하고, 기간·켜기·순서만 고치면 그대로 둔다
+  const content = (x: Partial<Popup>) => JSON.stringify([x.title_ko, x.title_en, x.body_ko, x.body_en, x.image_url, x.link, x.link_label_ko, x.link_label_en]);
+  if (prev && content(prev) !== content(p)) p.updated_at = new Date().toISOString();
+  await writePopups(sb, prev ? items.map((x) => (x.id === p.id ? p : x)) : [...items, p]);
+  if (prev?.image_url && prev.image_url !== p.image_url) await removeUnusedMedia(sb, [prev.image_url]).catch(() => 0);   // 바꾼 그림의 옛 파일(다른 곳이 안 쓰면)
+  refreshHome(); redirect(`${base()}/popups?saved=1`);
+}
+export async function deletePopup(fd: FormData) {
+  const sb = await admin(); const id = str(fd, 'id'); const items = await readPopups(sb);
+  const gone = items.find((p) => p.id === id);
+  if (gone) {
+    await writePopups(sb, items.filter((p) => p.id !== id));
+    if (gone.image_url) await removeUnusedMedia(sb, [gone.image_url]).catch(() => 0);   // 목록에서 뺀 뒤에 — 다른 곳이 쓰는 파일은 남긴다
+  }
+  refreshHome(); redirect(`${base()}/popups`);
 }
 export async function addAdmin(fd: FormData) {
   const sb = await admin(); const email = str(fd, 'email').trim().toLowerCase();

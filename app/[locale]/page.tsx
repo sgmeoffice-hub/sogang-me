@@ -4,7 +4,9 @@ import HeroVideo from '@/components/HeroVideo';
 import NewsRows from '@/components/NewsRows';
 import Reveal from '@/components/Reveal';
 import { emblemOf } from '@/components/FieldEmblems';
-import { getHomeData, getLabCount } from '@/lib/data';
+import { getHomeData, getLabCount, getPopups } from '@/lib/data';
+import PopupLayer from '@/components/PopupLayer';
+import { popupView, type PopupView } from '@/lib/popup';
 import { T, t, isLocale, type Locale } from '@/lib/i18n';
 import { areas } from '@/content/areas';
 import { assets, heroFieldVideos } from '@/content/assets';
@@ -23,7 +25,8 @@ export default async function Home(props: { params: Promise<{ locale: Locale }> 
   const params = await props.params;
   if (!isLocale(params.locale)) notFound();   // /favicon.ico 등 언어가 아닌 한 단계 주소가 여기로 오면 500 대신 404(2026-09-25)
   const l = params.locale; const ko = l === 'ko';
-  const [{ groups, gallery, banners, settings, promo, videos, latest }, labCount] = await Promise.all([getHomeData(), getLabCount()]);
+  const [{ groups, gallery, banners, settings, promo, videos, latest }, labCount, popupRows] = await Promise.all([getHomeData(), getLabCount(), getPopups()]);
+  const popups = popupRows.map((p) => popupView(p, l)).filter((p): p is PopupView => !!p);   // 관리자 '팝업' 메뉴 — 2026-12-14
   const sections: string[] = settings.sections || ['hero', 'promo', 'intro', 'news', 'videos', 'programs', 'quicklinks', 'gallery'];
   const on = (s: string) => sections.includes(s);
 
@@ -43,6 +46,7 @@ export default async function Home(props: { params: Promise<{ locale: Locale }> 
     <>
       {/* 구글 검색 결과의 사이트 이름 — lib/seo.ts */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()) }} />
+      {popups.length > 0 && <PopupLayer popups={popups} locale={l} />}
       {on('hero') && <HeroVideo locale={l} videoUrl={settings.hero_video_url ?? undefined} fieldVideos={heroFieldVideos} poster={settings.hero_poster_url ?? assets.mainVisual} taglineKo={settings.tagline_ko} taglineEn={settings.tagline_en} news={latest} newsHref={on('news') ? '#news' : `/${l}/board/notice`} />}
 
       {on('promo') && promo.length > 0 && (
